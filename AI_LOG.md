@@ -1,0 +1,19 @@
+# AI_LOG.md — AI Collaboration Log
+
+This log records AI tools used, key prompts, and any genuine AI mistakes and their corrections throughout the development of **Campaign Copilot**.
+
+---
+
+## Session 1 — Initial Planning (Phase 0)
+
+- **Date:** 2026-12-19
+- **AI Tool:** Antigravity (Gemini 4 Hydrogen)
+- **Prompt Summary:**
+  - Define full project specification for **Campaign Copilot** (Wozku internship assignment): multi-tenant AI-powered campaign management app using Laravel, React (Vite + Tailwind + shadcn/ui + Lucide), MySQL, Laravel Sanctum, Laravel Database Queue, and native LLM function calling.
+  - Current task restricted to **Planning Only**: inspect workspace, create `PROJECT_SPEC.md`, `AGENTS.md`, and `AI_LOG.md`, identify architectural risks/conflicts, propose folder structure, explain implementation approach, and suggest the initial commit message without initializing code or installing dependencies.
+- **Actions Taken:**
+  - Inspected empty workspace directory.
+  - Created `PROJECT_SPEC.md`, `AGENTS.md`, and `AI_LOG.md`.
+  - Identified specification conflict between Section 2 (`Groq API`) and Phase 8 (`Gemini API integration`) for clarification before Phase 8.
+- **Mistakes / Corrections:**
+  - None recorded in this phase.
