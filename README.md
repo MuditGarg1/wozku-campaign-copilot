@@ -95,7 +95,23 @@ npm run build
 - **Phase 3 (Database Seeders & Demo Data):** Complete — Idempotent multi-tenant seeders for `TechNova` and `GrowthSphere`.
 - **Phase 4 (Administrator Authentication):** Complete — Laravel Sanctum stateful SPA cookie/session authentication (`POST /api/login`, `GET /api/me`, `POST /api/logout`, `GET /sanctum/csrf-cookie`), login rate limiting, React `AuthContext`, protected routes, and `LoginPage`.
 - **Phase 5 (Multi-tenancy & Authorization):** Complete — Request-scoped `TenantContext`, `EnsureBrandContext` middleware, `BelongsToBrand` (`forBrand`) query scopes, authorization policies, `TenantIntegrityValidator`, and read-only tenant-isolated endpoints.
-- **Phase 6 (Participant Search & Filtering):** Complete — `ParticipantSearchService`, `EventResolutionService`, `DateRangeHelper` (Monday–Sunday previous calendar week), `GET /api/participants` filter/ambiguity support, and React `ParticipantsPage`.
+- **Phase 6 (Participant Search & Filtering):** Complete — `ParticipantSearchService`, `EventResolutionService`, `DateRangeHelper`, `GET /api/participants` filter/ambiguity support, and supplementary `ParticipantsPage`.
+- **Phase 7 (Campaign Management & Statistics Services):** Complete — Agent-ready `CampaignService` and `CampaignStatsService`, draft creation/editing with explicit IDs or search filters, latest-sent resolution, and tenant-protected campaign endpoints.
+
+## Campaign Management & Agent-First Architecture
+
+Campaign Copilot is an **agent-first** conversational execution system: future Groq AI tools will invoke `CampaignService`, `CampaignStatsService`, and `ParticipantSearchService` directly rather than using manual CRUD forms.
+
+- **Lifecycle:** Strictly `draft` → `approved` → `sent`. Draft creation/editing always enforces `draft` status and never triggers real emails or queue jobs.
+- **Recipient Selection:** Supports explicit validated `recipient_ids` or `recipient_filters` (resolved via `ParticipantSearchService` across all pages, stored as a snapshot in `campaign_recipients`).
+- **Simulated Delivery Statistics:** `CampaignStatsService` computes `total_recipients`, `successful_simulated_deliveries`, `undelivered_recipients`, and `delivery_completion_percentage` strictly from `campaign_recipients` and `campaign_deliveries` (`is_simulated: true`). No open/click/real email metrics are fabricated.
+- **Campaign Endpoints (`auth:sanctum` + `brand.context`):**
+  - `GET /api/campaigns` (paginated, optional `?status=draft|approved|sent`)
+  - `GET /api/campaigns/{id}` (details + recipients)
+  - `POST /api/campaigns` (create `draft`)
+  - `PATCH /api/campaigns/{id}` (update `draft` only)
+  - `GET /api/campaigns/{id}/stats`
+  - `GET /api/campaigns/latest-sent/stats`
 
 ## Participant Search & Filtering
 

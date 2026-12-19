@@ -39,3 +39,14 @@ This log records AI tools used, key prompts, and any genuine AI mistakes and the
   - Implement Phase 2: MySQL migrations, composite cross-brand foreign keys, PHP backed enums (`CampaignStatus`, `AuditLogStatus`), 10 Eloquent models with explicit relationship return types and mass-assignment protection, and MySQL-backed PHPUnit schema/constraint tests.
 - **Mistakes / Corrections:**
   - None recorded in this phase.
+
+---
+
+## Session 4 — Architecture Clarification: Agent-First Application
+
+- **Date:** 2026-12-19
+- **AI Tool:** Antigravity (Gemini 4 Hydrogen)
+- **Prompt Summary:**
+  - Clarified that Campaign Copilot is an agent-first conversational execution application where the AI Copilot chat is the primary post-login workspace, reusing backend services via Groq native function calling.
+- **Mistakes / Corrections:**
+  - The initial Phase 6 participant search UI overemphasized manual filtering; the user redirected the project toward an agent-first workflow where manual search/list pages remain supplementary data inspection and debugging views. Updated `PROJECT_SPEC.md` and `AGENTS.md` accordingly while preserving all existing Phase 6 backend services and tests.

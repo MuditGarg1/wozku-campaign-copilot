@@ -28,5 +28,9 @@ Route::middleware(['auth:sanctum', 'brand.context'])->group(function () {
     Route::get('/events/{id}', [EventController::class, 'show'])->whereNumber('id');
 
     Route::get('/campaigns', [CampaignController::class, 'index']);
+    Route::post('/campaigns', [CampaignController::class, 'store']);
+    Route::get('/campaigns/latest-sent/stats', [CampaignController::class, 'latestSentStats']);
     Route::get('/campaigns/{id}', [CampaignController::class, 'show'])->whereNumber('id');
+    Route::patch('/campaigns/{id}', [CampaignController::class, 'update'])->whereNumber('id');
+    Route::get('/campaigns/{id}/stats', [CampaignController::class, 'stats'])->whereNumber('id');
 });

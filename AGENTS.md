@@ -2,9 +2,10 @@
 
 This file defines persistent rules for all AI coding assistants working on **Campaign Copilot**.
 
-## 1. Incremental Phase Discipline
+## 1. Incremental Phase Discipline & Agent-First Priority
 - Implement **only** the phase explicitly requested by the user.
 - Do not build ahead, scaffold future phases prematurely, or introduce unrequested features.
+- **Agent-First Architecture:** Campaign Copilot is an AI-powered campaign execution agent, not a CRUD dashboard. Prioritize reusable backend services and validated AI tools over building separate manual forms for every operation. The AI Copilot chat is the primary post-login workspace; manual list/search views (including the Phase 6 participant search page) are supplementary inspection/debugging views only.
 - Keep controllers thin; place business logic in Services, Policies, Jobs, and Tool classes.
 - Avoid unnecessary abstractions, overengineering, or unapproved dependencies (no Redis, Kafka, Kubernetes, LangChain, LangGraph, vector DBs, or microservices).
 

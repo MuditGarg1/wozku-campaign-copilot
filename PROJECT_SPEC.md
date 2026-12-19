@@ -2,20 +2,18 @@
 
 ## 1. Project Objective
 
-**Campaign Copilot** is a multi-tenant, AI-powered campaign management application built for a Wozku internship assignment. It enables brand administrators to create, manage, and send campaigns using natural language.
+**Campaign Copilot** is a multi-tenant, **agent-first** AI campaign execution application built for a Wozku internship assignment — not a traditional CRUD-based campaign management app. Its primary interface is a conversational AI workspace where brand administrators give natural-language commands and the agent executes real backend operations via Groq native function calling.
 
 Example request:
 > "Invite everyone who attended last week's webinar but hasn't left a review."
 
-### Core Agent Workflow
-1. Understand the administrator's intent.
-2. Identify the appropriate backend tools.
-3. Retrieve eligible participants from the database via validated tools.
-4. Generate a campaign subject and message.
-5. Create and display a campaign draft with selected recipients.
-6. Wait for explicit administrator approval.
-7. Queue the approved campaign for simulated delivery.
-8. Record delivery results and tool execution audit logs.
+### Core Agent-First Workflow
+1. Understand the administrator's intent and maintain multi-turn conversation context (supporting follow-ups like *"create a campaign for them"*).
+2. Dynamically select and invoke validated backend tools via Groq native function calling (reusing existing Laravel services such as `ParticipantSearchService`).
+3. Ask clarifying questions when instructions are ambiguous (e.g., *"Send it to the usual people."*).
+4. Display tool execution results inline in the chat using structured tables, campaign draft preview cards, and status indicators.
+5. Require explicit backend-enforced administrator approval (via UI approval/rejection controls) before queueing a campaign for simulated delivery.
+6. Record delivery results and audit every tool execution (`success`, `failed`, `rejected`), while enforcing tenant isolation independently of the LLM.
 
 > **Simulation Constraint:** The application must never send actual emails or external messages. All sending is simulated through database delivery records.
 
@@ -174,16 +172,24 @@ Must also gracefully handle: empty search results, ambiguous event references, i
 
 ## 12. Frontend Design Requirements
 
-- Modern, professional SaaS dashboard (not a generic AI template).
-- Navigation:
+- **Agent-First Primary Workspace:** After authentication, the primary landing page in the final application must be the **Campaign Copilot** conversational AI workspace.
+- **Supplementary Views:** The Phase 6 manual participant search UI (`Participants`), along with `Campaigns`, `Events`, `Overview`, and `Audit Logs`, serve strictly as supplementary data inspection, history, and debugging views — not the primary workflow.
+- **Navigation:**
+  - **Campaign Copilot** (primary landing workspace)
   - **Overview**
-  - **Campaign Copilot** (primary interface)
-  - **Campaigns**
-  - **Participants**
+  - **Campaigns** (campaign history & status)
+  - **Participants** (supplementary data inspection)
   - **Events**
-  - **Audit Logs**
-- Features: Sidebar navigation, active brand info, admin profile & logout, chat interface, suggested prompts, campaign preview cards, recipient preview, approval controls, status indicators, delivery stats, loading/empty/error states, responsive layouts, accessible forms.
-- Design: Neutral palette with restrained accent color, Lucide icons (no emojis as UI icons), no excessive gradients/glassmorphism/animations, real backend data only.
+  - **Audit Logs** (supplementary audit view)
+- **Required Features:**
+  - Sidebar navigation, active brand indicator, admin profile & logout
+  - Conversational AI chat interface with conversation history & suggested prompts
+  - Live tool execution status indicators
+  - Inline structured participant search result tables
+  - Inline campaign draft preview cards with explicit approval and rejection controls
+  - Campaign sending status and delivery statistics
+  - Loading, empty, and error states; responsive layouts; accessible controls
+- **Design:** Neutral palette with restrained accent color, Lucide icons (no emojis as UI icons), no excessive gradients/glassmorphism/animations, real backend data only.
 
 ---
 
