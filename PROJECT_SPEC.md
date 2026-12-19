@@ -31,7 +31,7 @@ Example request:
 - **Database:** MySQL
 - **ORM:** Laravel Eloquent
 - **Authentication:** Laravel Sanctum (secure session-based SPA authentication)
-- **AI Provider:** Groq API *(Note: Phase 8 in the phase list references Gemini API integration; see Risks & Clarifications)*
+- **AI Provider:** Groq API
 - **AI Architecture:** Native LLM function calling (no LangChain/LangGraph)
 - **Background Processing:** Laravel Database Queue
 - **Authorization:** Laravel Middleware and Policies
@@ -214,7 +214,7 @@ At least **5 automated PHPUnit tests** executing without calling a real AI model
 5. Phase 5: Multi-tenancy and authorization.
 6. Phase 6: Participant search and filtering.
 7. Phase 7: Campaign management backend.
-8. Phase 8: AI API integration (Groq / Gemini — pending confirmation).
+8. Phase 8: Groq API integration.
 9. Phase 9: Agent tools and execution loop.
 10. Phase 10: Conversation context and clarification.
 11. Phase 11: Human approval workflow.
