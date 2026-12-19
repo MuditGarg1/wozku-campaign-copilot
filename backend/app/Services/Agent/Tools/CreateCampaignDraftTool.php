@@ -7,6 +7,7 @@ use App\Models\Campaign;
 use App\Services\Agent\ToolExecutionContext;
 use App\Services\Agent\ToolExecutionResult;
 use App\Services\Agent\ToolInterface;
+use App\Services\CampaignApprovalService;
 use App\Services\CampaignService;
 use App\Support\DateRangeHelper;
 use Illuminate\Support\Facades\Gate;
@@ -15,6 +16,7 @@ class CreateCampaignDraftTool implements ToolInterface
 {
     public function __construct(
         private readonly CampaignService $campaignService,
+        private readonly CampaignApprovalService $campaignApprovalService,
     ) {
     }
 
@@ -199,6 +201,9 @@ class CreateCampaignDraftTool implements ToolInterface
             'name' => $p['name'],
         ], $result['recipient_preview']);
 
+        $context->recordCampaignReference((int) $result['campaign_id']);
+        $revision = $this->campaignApprovalService->computeRevision($result['campaign']);
+
         $toolResult = new ToolExecutionResult(
             toolName: $this->name(),
             status: AuditLogStatus::Success,
@@ -212,6 +217,7 @@ class CreateCampaignDraftTool implements ToolInterface
                 'campaign_status' => $result['campaign_status'],
                 'recipient_count' => $result['recipient_count'],
                 'recipient_preview' => $previewForLlm,
+                'revision' => $revision,
                 'approval_required' => true,
             ],
             artifact: [
@@ -224,6 +230,7 @@ class CreateCampaignDraftTool implements ToolInterface
                     'status' => $result['campaign_status'],
                     'recipient_count' => $result['recipient_count'],
                     'recipient_preview' => $result['recipient_preview'],
+                    'revision' => $revision,
                     'approval_required' => true,
                 ],
             ],

@@ -4,8 +4,11 @@ namespace App\Providers;
 
 use App\Services\Agent\ToolRegistry;
 use App\Services\Agent\Tools\CreateCampaignDraftTool;
+use App\Services\Agent\Tools\GetCampaignDetailsTool;
 use App\Services\Agent\Tools\GetCampaignStatsTool;
 use App\Services\Agent\Tools\SearchParticipantsTool;
+use App\Services\Agent\Tools\SendCampaignTool;
+use App\Services\Agent\Tools\UpdateCampaignDraftTool;
 use App\Services\Llm\GroqClient;
 use App\Services\Llm\LlmClientInterface;
 use App\Support\TenantContext;
@@ -25,7 +28,10 @@ class AppServiceProvider extends ServiceProvider
             return new ToolRegistry([
                 $app->make(SearchParticipantsTool::class),
                 $app->make(CreateCampaignDraftTool::class),
+                $app->make(UpdateCampaignDraftTool::class),
+                $app->make(GetCampaignDetailsTool::class),
                 $app->make(GetCampaignStatsTool::class),
+                $app->make(SendCampaignTool::class),
             ]);
         });
     }

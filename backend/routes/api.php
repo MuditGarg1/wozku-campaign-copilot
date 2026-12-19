@@ -3,6 +3,7 @@
 use App\Http\Controllers\AgentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CampaignController;
+use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\ParticipantController;
 use Illuminate\Support\Facades\Route;
@@ -33,7 +34,14 @@ Route::middleware(['auth:sanctum', 'brand.context'])->group(function () {
     Route::get('/campaigns/latest-sent/stats', [CampaignController::class, 'latestSentStats']);
     Route::get('/campaigns/{id}', [CampaignController::class, 'show'])->whereNumber('id');
     Route::patch('/campaigns/{id}', [CampaignController::class, 'update'])->whereNumber('id');
+    Route::post('/campaigns/{id}/approve', [CampaignController::class, 'approve'])->whereNumber('id');
+    Route::post('/campaigns/{id}/reject', [CampaignController::class, 'reject'])->whereNumber('id');
     Route::get('/campaigns/{id}/stats', [CampaignController::class, 'stats'])->whereNumber('id');
 
     Route::post('/agent/chat', [AgentController::class, 'chat'])->middleware('throttle:20,1');
+
+    Route::get('/conversations', [ConversationController::class, 'index']);
+    Route::post('/conversations', [ConversationController::class, 'store']);
+    Route::get('/conversations/{id}', [ConversationController::class, 'show'])->whereNumber('id');
+    Route::delete('/conversations/{id}', [ConversationController::class, 'destroy'])->whereNumber('id');
 });

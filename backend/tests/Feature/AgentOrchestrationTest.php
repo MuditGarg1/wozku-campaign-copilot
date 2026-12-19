@@ -236,7 +236,7 @@ class AgentOrchestrationTest extends TestCase
                 toolCalls: [
                     new LlmToolCall(
                         id: 'call_unknown',
-                        name: 'send_campaign',
+                        name: 'delete_all_campaigns',
                         arguments: ['campaign_id' => 1],
                         rawArguments: '{"campaign_id":1}',
                     ),

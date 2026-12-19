@@ -9,5 +9,7 @@ return [
 
     'max_tool_result_bytes' => (int) env('AGENT_MAX_TOOL_RESULT_BYTES', 16384),
 
+    'max_history_messages' => (int) env('AGENT_MAX_HISTORY_MESSAGES', 24),
+
     'execution_timeout_seconds' => (int) env('AGENT_EXECUTION_TIMEOUT_SECONDS', 60),
 ];

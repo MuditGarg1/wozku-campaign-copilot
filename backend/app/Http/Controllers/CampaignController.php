@@ -6,6 +6,7 @@ use App\Http\Requests\StoreCampaignRequest;
 use App\Http\Requests\UpdateCampaignRequest;
 use App\Http\Resources\CampaignResource;
 use App\Models\Campaign;
+use App\Services\CampaignApprovalService;
 use App\Services\CampaignService;
 use App\Services\CampaignStatsService;
 use App\Support\TenantContext;
@@ -22,6 +23,7 @@ class CampaignController extends Controller
         private readonly TenantContext $tenantContext,
         private readonly CampaignService $campaignService,
         private readonly CampaignStatsService $campaignStatsService,
+        private readonly CampaignApprovalService $campaignApprovalService,
     ) {
     }
 
@@ -144,5 +146,74 @@ class CampaignController extends Controller
         }
 
         return response()->json(['data' => $result['stats']]);
+    }
+
+    public function approve(Request $request, int $id): JsonResponse
+    {
+        $campaign = Campaign::forBrand($this->tenantContext->brandId())
+            ->whereKey($id)
+            ->firstOrFail();
+
+        $this->authorize('approve', $campaign);
+
+        $validated = $request->validate([
+            'revision' => ['required', 'string', 'size:64'],
+            'conversation_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $result = $this->campaignApprovalService->approve(
+            brandId: $this->tenantContext->brandId(),
+            admin: $this->tenantContext->admin(),
+            campaignId: $campaign->id,
+            expectedRevision: (string) $validated['revision'],
+            conversationId: isset($validated['conversation_id']) ? (int) $validated['conversation_id'] : null,
+        );
+
+        if ($result['status'] !== 'ok') {
+            return response()->json(array_filter([
+                'code' => $result['code'],
+                'message' => $result['message'],
+                'campaign' => $result['campaign'] ?? null,
+            ]), $result['http_status']);
+        }
+
+        return response()->json([
+            'message' => $result['message'],
+            'data' => $result['campaign'],
+        ]);
+    }
+
+    public function reject(Request $request, int $id): JsonResponse
+    {
+        $campaign = Campaign::forBrand($this->tenantContext->brandId())
+            ->whereKey($id)
+            ->firstOrFail();
+
+        $this->authorize('reject', $campaign);
+
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:200'],
+            'conversation_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $result = $this->campaignApprovalService->reject(
+            brandId: $this->tenantContext->brandId(),
+            admin: $this->tenantContext->admin(),
+            campaignId: $campaign->id,
+            reason: $validated['reason'] ?? null,
+            conversationId: isset($validated['conversation_id']) ? (int) $validated['conversation_id'] : null,
+        );
+
+        if ($result['status'] !== 'ok') {
+            return response()->json([
+                'code' => $result['code'],
+                'message' => $result['message'],
+            ], $result['http_status']);
+        }
+
+        return response()->json([
+            'message' => $result['message'],
+            'data' => $result['campaign'],
+        ]);
     }
 }

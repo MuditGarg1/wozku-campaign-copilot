@@ -93,6 +93,7 @@ class GetCampaignStatsTool implements ToolInterface
         }
 
         $stats = $result['stats'];
+        $context->recordCampaignReference((int) $stats['campaign_id']);
 
         return new ToolExecutionResult(
             toolName: $this->name(),

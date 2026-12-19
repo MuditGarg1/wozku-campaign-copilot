@@ -20,6 +20,8 @@ class AgentMessageRequest extends FormRequest
 
         return [
             'message' => ['required', 'string', 'min:1', "max:{$maxLength}"],
+            'conversation_id' => ['nullable', 'integer', 'min:1'],
+            'client_message_id' => ['nullable', 'string', 'max:64'],
         ];
     }
 }

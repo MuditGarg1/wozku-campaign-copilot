@@ -31,4 +31,14 @@ class CampaignPolicy
     {
         return $user->brand_id !== null && $user->brand_id === $campaign->brand_id;
     }
+
+    public function approve(User $user, Campaign $campaign): bool
+    {
+        return $user->brand_id !== null && $user->brand_id === $campaign->brand_id;
+    }
+
+    public function reject(User $user, Campaign $campaign): bool
+    {
+        return $user->brand_id !== null && $user->brand_id === $campaign->brand_id;
+    }
 }
