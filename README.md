@@ -92,7 +92,29 @@ npm run build
 - **Phase 0 (Planning):** Complete (`PROJECT_SPEC.md`, `AGENTS.md`, `AI_LOG.md`).
 - **Phase 1 (Initialization):** Complete — Laravel 13 backend with Sanctum, MySQL/database queue config, and `GET /api/health`; React + Vite frontend verified via Vite proxy.
 - **Phase 2 (Database Schema & Models):** Complete — 10 domain migrations, PHP backed enums, Eloquent models/relationships, composite cross-brand foreign keys, and MySQL-backed schema tests.
-- **Phase 3 (Database Seeders & Demo Data):** Complete — Idempotent multi-tenant seeders for `TechNova` and `GrowthSphere` with deterministic participants, events, attendance, reviews, and historical campaigns.
+- **Phase 3 (Database Seeders & Demo Data):** Complete — Idempotent multi-tenant seeders for `TechNova` and `GrowthSphere`.
+- **Phase 4 (Administrator Authentication):** Complete — Laravel Sanctum stateful SPA cookie/session authentication (`POST /api/login`, `GET /api/me`, `POST /api/logout`, `GET /sanctum/csrf-cookie`), login rate limiting, React `AuthContext`, protected routes, and `LoginPage`.
+
+## Authentication Setup
+
+Campaign Copilot uses **Laravel Sanctum stateful SPA authentication** (HTTP-only session cookies + CSRF `XSRF-TOKEN` cookie, no `localStorage` tokens).
+
+### Endpoints
+- `GET /sanctum/csrf-cookie` — Initializes the CSRF cookie before login
+- `POST /api/login` — Authenticates administrator (`email`, `password`), regenerates session, rate-limited (5 attempts / 60s)
+- `GET /api/me` — Returns authenticated administrator & brand (`auth:sanctum`)
+- `POST /api/logout` — Logs out, invalidates session, regenerates CSRF token (`auth:sanctum`)
+
+### Session & Sanctum Environment Configuration (`backend/.env`)
+```env
+APP_URL=http://localhost:8000
+FRONTEND_URL=http://localhost:5173
+SANCTUM_STATEFUL_DOMAINS=localhost,localhost:5173,127.0.0.1,127.0.0.1:5173
+SESSION_DRIVER=database
+SESSION_DOMAIN=localhost
+SESSION_SECURE_COOKIE=false
+```
+In production HTTPS environments, set `SESSION_SECURE_COOKIE=true`, update `APP_URL`, `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS`, and `SESSION_DOMAIN` to your production domain.
 
 ## Database Seeding & Demo Accounts
 
