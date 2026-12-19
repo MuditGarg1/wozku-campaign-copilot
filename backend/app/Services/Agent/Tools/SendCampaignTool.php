@@ -2,24 +2,19 @@
 
 namespace App\Services\Agent\Tools;
 
+use App\Enums\AuditActionSource;
 use App\Enums\AuditLogStatus;
-use App\Enums\CampaignStatus;
 use App\Models\Campaign;
 use App\Services\Agent\ToolExecutionContext;
 use App\Services\Agent\ToolExecutionResult;
 use App\Services\Agent\ToolInterface;
-use App\Services\CampaignApprovalService;
+use App\Services\CampaignDeliveryService;
 use Illuminate\Support\Facades\Gate;
 
-/**
- * Guarded send_campaign boundary for Phase 11.
- * Does NOT dispatch jobs, create delivery records, or change campaign status.
- * Actual queued simulated delivery will be implemented in Phase 12.
- */
 class SendCampaignTool implements ToolInterface
 {
     public function __construct(
-        private readonly CampaignApprovalService $campaignApprovalService,
+        private readonly CampaignDeliveryService $deliveryService,
     ) {
     }
 
@@ -30,7 +25,7 @@ class SendCampaignTool implements ToolInterface
 
     public function description(): string
     {
-        return 'Request sending of a campaign. Draft campaigns require explicit human administrator approval first. Never approves campaigns autonomously or bypasses approval.';
+        return 'Request simulated background delivery of an explicitly approved campaign. Never sends real emails, never approves drafts, and never accepts brand_id or approval bypass flags. Returns approval_required for drafts, queued for approved campaigns, or already_sent for completed campaigns.';
     }
 
     public function parametersSchema(): array
@@ -57,7 +52,7 @@ class SendCampaignTool implements ToolInterface
 
     public function isWriteOperation(): bool
     {
-        return false;
+        return false; // Auditing is handled inside CampaignDeliveryService to avoid duplicate audit records
     }
 
     public function execute(ToolExecutionContext $context, array $validatedArguments): ToolExecutionResult
@@ -77,81 +72,80 @@ class SendCampaignTool implements ToolInterface
                 ],
                 sanitizedArguments: $validatedArguments,
                 sanitizedResult: ['code' => 'campaign_not_found'],
+                campaignId: $campaignId,
+                errorCode: 'campaign_not_found',
             );
         }
 
-        Gate::forUser($context->admin)->authorize('view', $campaign);
-
+        Gate::forUser($context->admin)->authorize('send', $campaign);
         $context->recordCampaignReference($campaign->id);
-        $preview = $this->campaignApprovalService->buildPreviewPayload($campaign);
 
-        if ($campaign->status === CampaignStatus::Draft) {
+        $result = $this->deliveryService->queueDelivery(
+            brandId: $context->brandId,
+            admin: $context->admin,
+            campaignId: $campaign->id,
+            conversationId: $context->conversationId,
+            source: AuditActionSource::AiTool,
+            requestId: $context->requestId,
+        );
+
+        $code = (string) ($result['code'] ?? 'send_failed');
+
+        if ($result['status'] !== 'ok') {
+            $artifact = null;
+            if ($code === 'approval_required' && ! empty($result['campaign'])) {
+                $artifact = ['type' => 'campaign_draft', 'data' => $result['campaign']];
+            } elseif (! empty($result['delivery'])) {
+                $artifact = ['type' => 'campaign_stats', 'data' => $result['delivery']];
+            }
+
             return new ToolExecutionResult(
                 toolName: $this->name(),
                 status: AuditLogStatus::Rejected,
-                summary: "Explicit administrator approval is required before sending '{$campaign->name}'.",
-                llmPayload: [
-                    'status' => 'approval_required',
-                    'code' => 'approval_required',
-                    'message' => 'This campaign is still a draft and requires explicit administrator approval before sending. Use the Approve Campaign button shown below.',
-                    'campaign' => $preview,
-                ],
-                artifact: [
-                    'type' => 'campaign_draft',
-                    'data' => $preview,
-                ],
+                summary: $result['message'] ?? 'Campaign cannot be sent.',
+                llmPayload: array_filter([
+                    'status' => $code,
+                    'code' => $code,
+                    'message' => $result['message'],
+                    'campaign' => $result['campaign'] ?? null,
+                    'delivery' => $result['delivery'] ?? null,
+                ]),
+                artifact: $artifact,
                 sanitizedArguments: $validatedArguments,
-                sanitizedResult: [
-                    'code' => 'approval_required',
-                    'campaign_id' => $campaign->id,
-                    'campaign_status' => $campaign->status->value,
-                ],
+                sanitizedResult: ['code' => $code, 'campaign_id' => $campaign->id],
+                campaignId: $campaign->id,
+                errorCode: $code,
+                skipRegistryAudit: in_array($code, ['approval_required'], true),
             );
         }
 
-        if ($campaign->status === CampaignStatus::Approved) {
-            return new ToolExecutionResult(
-                toolName: $this->name(),
-                status: AuditLogStatus::Rejected,
-                summary: "Campaign '{$campaign->name}' is approved, but queued sending is not enabled until Phase 12.",
-                llmPayload: [
-                    'status' => 'sending_unavailable',
-                    'code' => 'sending_unavailable',
-                    'message' => 'This campaign is approved and ready for sending. Simulated delivery execution will be enabled in Phase 12. No messages were sent.',
-                    'campaign' => $preview,
-                ],
-                artifact: [
-                    'type' => 'campaign_draft',
-                    'data' => $preview,
-                ],
-                sanitizedArguments: $validatedArguments,
-                sanitizedResult: [
-                    'code' => 'sending_unavailable',
-                    'campaign_id' => $campaign->id,
-                    'campaign_status' => $campaign->status->value,
-                ],
-            );
-        }
+        $delivery = $result['delivery'];
 
         return new ToolExecutionResult(
             toolName: $this->name(),
-            status: AuditLogStatus::Rejected,
-            summary: "Campaign '{$campaign->name}' has already been sent.",
+            status: AuditLogStatus::Success,
+            summary: $code === 'already_queued'
+                ? "Campaign '{$campaign->name}' delivery is already {$delivery['delivery_status']}."
+                : "Queued simulated delivery for '{$campaign->name}' ({$delivery['total_recipients']} recipients).",
             llmPayload: [
-                'status' => 'already_sent',
-                'code' => 'campaign_already_sent',
-                'message' => 'This campaign has already been sent.',
-                'campaign' => $preview,
+                'status' => $code,
+                'code' => $code,
+                'message' => $result['message'],
+                'delivery' => $delivery,
             ],
             artifact: [
-                'type' => 'campaign_draft',
-                'data' => $preview,
+                'type' => 'campaign_delivery',
+                'data' => $delivery,
             ],
             sanitizedArguments: $validatedArguments,
             sanitizedResult: [
-                'code' => 'campaign_already_sent',
+                'code' => $code,
                 'campaign_id' => $campaign->id,
+                'dispatch_id' => $delivery['dispatch_id'] ?? null,
+                'delivery_status' => $delivery['delivery_status'] ?? null,
             ],
+            campaignId: $campaign->id,
+            skipRegistryAudit: $code === 'queued',
         );
     }
 }

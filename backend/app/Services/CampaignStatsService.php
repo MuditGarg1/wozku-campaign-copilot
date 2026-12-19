@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\CampaignStatus;
 use App\Models\Campaign;
 use App\Models\CampaignDelivery;
+use App\Models\CampaignDispatch;
 use App\Models\CampaignRecipient;
 
 class CampaignStatsService
@@ -75,14 +76,26 @@ class CampaignStatsService
             ? round(($successfulDeliveries / $totalRecipients) * 100, 2)
             : 0.0;
 
+        $dispatch = CampaignDispatch::forBrand($brandId)
+            ->where('campaign_id', $campaign->id)
+            ->first();
+
+        $deliveryStatus = match (true) {
+            $dispatch !== null => $dispatch->status->value,
+            $campaign->status === CampaignStatus::Sent => 'completed',
+            default => 'not_requested',
+        };
+
         return [
             'campaign_id' => $campaign->id,
             'campaign_name' => $campaign->name,
             'campaign_status' => $campaign->status->value,
+            'delivery_status' => $deliveryStatus,
             'is_simulated' => true,
             'total_recipients' => $totalRecipients,
             'successful_simulated_deliveries' => $successfulDeliveries,
             'undelivered_recipients' => $undeliveredRecipients,
+            'remaining_recipients' => $undeliveredRecipients,
             'delivery_completion_percentage' => $completionPercentage,
             'created_at' => $campaign->created_at?->toISOString(),
             'approved_at' => $campaign->approved_at?->toISOString(),

@@ -30,6 +30,7 @@ class ToolExecutionContext
         public readonly string $brandName,
         public readonly string $requestId,
         array $persistedContext = [],
+        public readonly ?int $conversationId = null,
     ) {
         if (isset($persistedContext['selections']) && is_array($persistedContext['selections'])) {
             $this->selections = $persistedContext['selections'];

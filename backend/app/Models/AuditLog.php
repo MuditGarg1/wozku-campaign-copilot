@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AuditActionSource;
 use App\Enums\AuditLogStatus;
 use App\Models\Concerns\BelongsToBrand;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,9 +15,12 @@ class AuditLog extends Model
 
     protected $fillable = [
         'tool_name',
+        'action_source',
         'arguments',
         'result',
         'status',
+        'duration_ms',
+        'error_code',
     ];
 
     protected function casts(): array
@@ -25,6 +29,8 @@ class AuditLog extends Model
             'arguments' => 'array',
             'result' => 'array',
             'status' => AuditLogStatus::class,
+            'action_source' => AuditActionSource::class,
+            'duration_ms' => 'integer',
         ];
     }
 
@@ -36,5 +42,15 @@ class AuditLog extends Model
     public function administrator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'admin_id');
+    }
+
+    public function campaign(): BelongsTo
+    {
+        return $this->belongsTo(Campaign::class);
+    }
+
+    public function conversation(): BelongsTo
+    {
+        return $this->belongsTo(Conversation::class);
     }
 }

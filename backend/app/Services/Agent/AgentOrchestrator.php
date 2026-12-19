@@ -130,7 +130,14 @@ class AgentOrchestrator
             }
 
             $persistedContext = is_array($conversation->context) ? $conversation->context : [];
-            $context = new ToolExecutionContext($admin, $brandId, $brandName, $requestId, $persistedContext);
+            $context = new ToolExecutionContext(
+                admin: $admin,
+                brandId: $brandId,
+                brandName: $brandName,
+                requestId: $requestId,
+                persistedContext: $persistedContext,
+                conversationId: $conversation->id,
+            );
 
             $history = $this->conversationService->buildLlmHistory($conversation);
 
@@ -254,6 +261,7 @@ class AgentOrchestrator
                         rawArguments: $toolCall->arguments,
                         malformedArguments: $toolCall->malformedArguments,
                         argumentError: $toolCall->argumentError,
+                        toolCallId: $toolCall->id,
                     );
 
                     if (

@@ -32,7 +32,7 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(GetCampaignDetailsTool::class),
                 $app->make(GetCampaignStatsTool::class),
                 $app->make(SendCampaignTool::class),
-            ]);
+            ], $app->make(\App\Services\AuditLogService::class));
         });
     }
 

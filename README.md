@@ -97,6 +97,82 @@ npm run build
 - **Phase 5 (Multi-tenancy & Authorization):** Complete — Request-scoped `TenantContext`, `EnsureBrandContext` middleware, `BelongsToBrand` (`forBrand`) query scopes, authorization policies, `TenantIntegrityValidator`, and read-only tenant-isolated endpoints.
 - **Phase 6 (Participant Search & Filtering):** Complete — `ParticipantSearchService`, `EventResolutionService`, `DateRangeHelper`, `GET /api/participants` filter/ambiguity support, and supplementary `ParticipantsPage`.
 - **Phase 7 (Campaign Management & Statistics Services):** Complete — Agent-ready `CampaignService` and `CampaignStatsService`, draft creation/editing with explicit IDs or search filters, latest-sent resolution, and tenant-protected campaign endpoints.
+- **Phase 8 (Groq LLM Integration):** Complete — `LlmClientInterface`, `GroqClient` (OpenAI-compatible `/chat/completions` with native function calling, normalized `LlmResponse`/`LlmToolCall` DTOs, bounded transient retries), `SystemPromptBuilder`, `php artisan groq:test`, and mocked `GroqClientTest` suite.
+- **Phase 9 (AI Agent Orchestration & Conversational Workspace):** Complete — `AgentOrchestrator`, `ToolRegistry`, `ToolExecutionContext`, native tools (`search_participants`, `create_campaign_draft`, `get_campaign_stats`), `POST /api/agent/chat`, transactional write auditing, and `/copilot` primary React conversational workspace.
+- **Phase 10 (Persistent Conversation Memory & Context):** Complete — `conversations` & `conversation_messages` tables, `ConversationService`, `ConversationPolicy`, `ConversationController` (`GET/POST /api/conversations`, `GET/DELETE /api/conversations/{id}`), bounded LLM history preserving tool-call pairs, persisted `selection_ref` and `campaign_ids`, `update_campaign_draft` & `get_campaign_details` tools, `client_message_id` deduplication, per-conversation processing lock, and sidebar conversation history in React.
+- **Phase 11 (Human-in-the-Loop Campaign Approval):** Complete — `CampaignApprovalService` with deterministic SHA-256 content/recipient revision fingerprinting, `POST /api/campaigns/{id}/approve` & `POST /api/campaigns/{id}/reject`, guarded `send_campaign` tool boundary, authoritative artifact status sync on conversation load, audited admin approval/rejection actions, and interactive confirmation controls in `CampaignDraftCard`.
+- **Phase 12 (Queued Campaign Delivery & Idempotency):** Complete — `campaign_dispatches` table, `CampaignDeliveryService`, `SendCampaignJob` (`tries=3`, `backoff=[10,30,60]`, `timeout=60 < retry_after=90`), atomic `insertOrIgnore` delivery persistence backed by `unique(campaign_id, participant_id)`, `POST /api/campaigns/{id}/send` & `GET /api/campaigns/{id}/delivery-status`, live `send_campaign` AI tool, and bounded status polling in `CampaignDraftCard`.
+- **Phase 13 (Complete Tool Execution Auditing & Activity Logs):** Complete — Extended `audit_logs` schema (`conversation_id`, `campaign_id`, `request_id`, `tool_call_id`, `action_source`, `duration_ms`, `error_code`), centralized `AuditLogService` with secret redaction & payload bounds, read-only `GET /api/audit-logs` & `GET /api/audit-logs/{id}`, and React `AuditLogsPage` (`/audit-logs`).
+
+## Queued Delivery & Background Worker
+
+Start the Laravel database queue worker in a separate terminal:
+
+```bash
+cd backend
+php artisan queue:work --tries=3 --timeout=60
+```
+
+Retry failed jobs if needed:
+
+```bash
+cd backend
+php artisan queue:retry all
+```
+
+- **Simulated Delivery Only:** `SendCampaignJob` inserts rows into `campaign_deliveries` using `insertOrIgnore` backed by `unique(campaign_id, participant_id)`. No real emails are ever sent.
+- **Endpoints (`auth:sanctum` + `brand.context`):**
+  - `POST /api/campaigns/{id}/send` — Queues an approved campaign (`202 queued`, `200 already_queued`, `409 already_sent`, `422 approval_required`)
+  - `GET /api/campaigns/{id}/delivery-status` — Returns authoritative recipient/delivery counts and dispatch status
+  - `GET /api/audit-logs`, `GET /api/audit-logs/{id}` — Read-only tenant-isolated audit history with `tool_name`, `status`, `action_source`, `campaign_id`, `conversation_id`, and date filters
+
+## Conversation Memory & Human Approval
+
+### Conversation Endpoints (`auth:sanctum` + `brand.context`)
+- `GET /api/conversations` — Paginated list of the authenticated administrator's conversations (ordered by latest activity)
+- `POST /api/conversations` — Create a new conversation
+- `GET /api/conversations/{id}` — Load visible history with authoritative campaign status synced into `campaign_draft` artifacts
+- `DELETE /api/conversations/{id}` — Delete conversation without deleting campaigns, deliveries, or audit logs
+- `POST /api/agent/chat` — Accepts `message`, optional `conversation_id`, and optional `client_message_id` (for idempotent retry handling)
+
+### Approval Workflow (`draft` → `approved` → `sent`)
+- `POST /api/campaigns/{id}/approve` — Requires `{ revision, conversation_id? }`. Verifies tenant ownership, non-empty content/recipients, `draft` status, and exact SHA-256 revision match under row locking (`lockForUpdate`). Rejects stale previews with HTTP `409 stale_revision` and a fresh preview.
+- `POST /api/campaigns/{id}/reject` — Dismisses approval while keeping the campaign in `draft` status.
+- **Security Boundaries:** There is no `approve_campaign` AI tool. `send_campaign` is a guarded Phase 11 boundary returning `approval_required` for drafts and `sending_unavailable` for approved campaigns. Queued simulated delivery will be implemented in Phase 12.
+
+## AI Agent Orchestration & Conversational Workspace
+
+- **Primary Interface (`/copilot`):** Post-login landing page featuring the conversational AI workspace, suggested prompts, `ToolExecutionIndicator`, `ParticipantResultsCard`, `CampaignDraftCard`, and `CampaignStatsCard`. `/participants` remains available in the sidebar as a supplementary inspection view.
+- **Registered Tools (`App\Services\Agent\ToolRegistry`):**
+  - `search_participants` — Searches participants by name/email, event ID/title, `event_period=last_week`, date range, attendance, and review status; stores full matching IDs server-side under `selection_ref`.
+  - `create_campaign_draft` — Creates a `draft` campaign atomically via `CampaignService` using `selection_ref`, `recipient_ids`, or `recipient_filters` (never approves or sends).
+  - `get_campaign_stats` — Retrieves simulated delivery statistics via `CampaignStatsService` for a specific campaign or the latest sent campaign.
+- **Execution Limits (`backend/config/agent.php`):** `max_iterations=6`, `max_tool_calls=10`, `max_message_length=4000`, `execution_timeout_seconds=60`.
+- **Endpoint:** `POST /api/agent/chat` (`auth:sanctum`, `brand.context`, `throttle:20,1`).
+- **Current Limitations (Upcoming Phases):**
+  - Cross-request conversation memory is not yet implemented (Phase 10).
+  - Human approval controls and queued simulated delivery (`send_campaign`) are not yet enabled (Phases 11–12).
+
+## Groq LLM Integration
+
+- **Configuration (`backend/config/groq.php`):**
+  ```env
+  GROQ_API_KEY=your-groq-api-key-here
+  GROQ_BASE_URL=https://api.groq.com/openai/v1
+  GROQ_MODEL=llama-3.3-70b-versatile
+  GROQ_TIMEOUT=30
+  GROQ_TEMPERATURE=0.2
+  GROQ_MAX_COMPLETION_TOKENS=1024
+  ```
+- **Model Selection:** Defaults to `llama-3.3-70b-versatile` (Groq production model supporting native `tools` / `tool_choice` function calling). Configurable via `GROQ_MODEL`.
+- **Architecture:** `AppServiceProvider` binds `LlmClientInterface` to `GroqClient` so automated tests can swap in deterministic fakes without calling external APIs (`Http::preventStrayRequests()`).
+- **Error Handling & Retries:** Bounded retries (`GROQ_MAX_RETRIES=2`, respecting `Retry-After`) apply only to transient failures (`429`, `5xx`, connection/timeout). Note that retries may consume additional tokens and provider quota. Invalid credentials (`401`) and malformed requests (`400`) fail immediately without leaking raw provider error bodies.
+- **Live Connectivity Check (consumes API quota):**
+  ```bash
+  cd backend
+  php artisan groq:test
+  php artisan groq:test --tools
+  ```
 
 ## Campaign Management & Agent-First Architecture
 

@@ -161,8 +161,9 @@ class CampaignApprovalTest extends TestCase
         ]);
     }
 
-    public function test_ai_agent_cannot_autonomously_approve_and_send_campaign_returns_guarded_boundary(): void
+    public function test_ai_agent_cannot_autonomously_approve_and_send_campaign_respects_approval_boundary(): void
     {
+        Queue::fake();
         $this->seed(DatabaseSeeder::class);
         $admin = User::where('email', 'admin@technova.example')->firstOrFail();
         $draft = Campaign::forBrand($admin->brand_id)->where('status', CampaignStatus::Draft)->firstOrFail();
@@ -194,7 +195,7 @@ class CampaignApprovalTest extends TestCase
                         ],
                         finishReason: 'tool_calls',
                     ),
-                    default => new LlmResponse(content: 'Approval is required before sending; sending arrives in Phase 12.', finishReason: 'stop'),
+                    default => new LlmResponse(content: 'Draft requires approval; approved campaign is queued.', finishReason: 'stop'),
                 };
             }
         };
@@ -208,7 +209,7 @@ class CampaignApprovalTest extends TestCase
             ->assertJsonPath('tool_executions.1.tool', 'send_campaign')
             ->assertJsonPath('tool_executions.1.status', 'rejected')
             ->assertJsonPath('tool_executions.2.tool', 'send_campaign')
-            ->assertJsonPath('tool_executions.2.status', 'rejected');
+            ->assertJsonPath('tool_executions.2.status', 'success');
 
         $draft->refresh();
         $approved->refresh();

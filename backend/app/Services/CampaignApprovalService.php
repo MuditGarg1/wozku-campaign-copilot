@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\AuditActionSource;
 use App\Enums\AuditLogStatus;
 use App\Enums\CampaignStatus;
-use App\Models\AuditLog;
 use App\Models\Campaign;
 use App\Models\CampaignRecipient;
 use App\Models\Conversation;
@@ -15,6 +15,7 @@ class CampaignApprovalService
 {
     public function __construct(
         private readonly TenantIntegrityValidator $tenantIntegrityValidator,
+        private readonly AuditLogService $auditLogService,
     ) {
     }
 
@@ -309,18 +310,17 @@ class CampaignApprovalService
         array $arguments,
         array $result,
     ): void {
-        $log = new AuditLog([
-            'tool_name' => $toolName,
-            'arguments' => [
-                'source' => 'administrator_action',
-                ...$arguments,
-            ],
-            'result' => $result,
-            'status' => $status,
-        ]);
-        $log->brand_id = $brandId;
-        $log->admin_id = $adminId;
-        $log->save();
+        $this->auditLogService->record(
+            brandId: $brandId,
+            adminId: $adminId,
+            toolName: $toolName,
+            status: $status,
+            source: AuditActionSource::AdministratorAction,
+            arguments: $arguments,
+            result: $result,
+            campaignId: isset($arguments['campaign_id']) ? (int) $arguments['campaign_id'] : null,
+            errorCode: isset($result['code']) ? (string) $result['code'] : null,
+        );
     }
 
     /**

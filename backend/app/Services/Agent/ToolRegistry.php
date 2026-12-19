@@ -2,8 +2,9 @@
 
 namespace App\Services\Agent;
 
+use App\Enums\AuditActionSource;
 use App\Enums\AuditLogStatus;
-use App\Models\AuditLog;
+use App\Services\AuditLogService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -12,7 +13,14 @@ use Throwable;
 
 class ToolRegistry
 {
-    private const FORBIDDEN_TENANT_KEYS = ['brand_id', 'admin_id', 'created_by', 'approved_by'];
+    private const FORBIDDEN_TENANT_KEYS = [
+        'brand_id',
+        'admin_id',
+        'created_by',
+        'approved_by',
+        'approved_at',
+        'bypass_approval',
+    ];
 
     /** @var array<string, ToolInterface> */
     private array $tools = [];
@@ -20,8 +28,10 @@ class ToolRegistry
     /**
      * @param  iterable<ToolInterface>  $tools
      */
-    public function __construct(iterable $tools = [])
-    {
+    public function __construct(
+        iterable $tools = [],
+        private readonly ?AuditLogService $auditLogService = null,
+    ) {
         foreach ($tools as $tool) {
             $this->register($tool);
         }
@@ -63,7 +73,11 @@ class ToolRegistry
         array $rawArguments,
         bool $malformedArguments = false,
         ?string $argumentError = null,
+        ?string $toolCallId = null,
     ): ToolExecutionResult {
+        $startedAt = microtime(true);
+        $audit = $this->auditLogService ?? app(AuditLogService::class);
+
         if (! isset($this->tools[$toolName])) {
             $result = new ToolExecutionResult(
                 toolName: $toolName !== '' ? $toolName : 'unknown_tool',
@@ -74,10 +88,24 @@ class ToolRegistry
                     'code' => 'unknown_tool',
                     'message' => "Tool '{$toolName}' is not registered.",
                 ],
-                sanitizedArguments: $this->sanitizeForAudit($rawArguments),
+                sanitizedArguments: $rawArguments,
                 sanitizedResult: ['code' => 'unknown_tool'],
+                errorCode: 'unknown_tool',
             );
-            $this->recordAuditSafely($context, $result);
+            $audit->recordSafely(
+                brandId: $context->brandId,
+                adminId: $context->admin->id,
+                toolName: $result->toolName,
+                status: $result->status,
+                source: AuditActionSource::AiTool,
+                arguments: $result->sanitizedArguments,
+                result: $result->sanitizedResult,
+                conversationId: $context->conversationId,
+                requestId: $context->requestId,
+                toolCallId: $toolCallId,
+                durationMs: (int) round((microtime(true) - $startedAt) * 1000),
+                errorCode: $result->errorCode,
+            );
 
             return $result;
         }
@@ -94,8 +122,22 @@ class ToolRegistry
                 ],
                 sanitizedArguments: ['_malformed' => true],
                 sanitizedResult: ['code' => 'malformed_arguments'],
+                errorCode: 'malformed_arguments',
             );
-            $this->recordAuditSafely($context, $result);
+            $audit->recordSafely(
+                brandId: $context->brandId,
+                adminId: $context->admin->id,
+                toolName: $toolName,
+                status: $result->status,
+                source: AuditActionSource::AiTool,
+                arguments: $result->sanitizedArguments,
+                result: $result->sanitizedResult,
+                conversationId: $context->conversationId,
+                requestId: $context->requestId,
+                toolCallId: $toolCallId,
+                durationMs: (int) round((microtime(true) - $startedAt) * 1000),
+                errorCode: $result->errorCode,
+            );
 
             return $result;
         }
@@ -105,16 +147,30 @@ class ToolRegistry
                 $result = new ToolExecutionResult(
                     toolName: $toolName,
                     status: AuditLogStatus::Rejected,
-                    summary: "Rejected unauthorized tenant/actor override '{$forbiddenKey}' on '{$toolName}'.",
+                    summary: "Rejected unauthorized argument '{$forbiddenKey}' on '{$toolName}'.",
                     llmPayload: [
                         'status' => 'rejected',
                         'code' => 'unauthorized_argument',
-                        'message' => "Argument '{$forbiddenKey}' is not allowed; tenant context is server-controlled.",
+                        'message' => "Argument '{$forbiddenKey}' is not allowed; tenant and approval context are server-controlled.",
                     ],
-                    sanitizedArguments: $this->sanitizeForAudit($rawArguments),
+                    sanitizedArguments: $rawArguments,
                     sanitizedResult: ['code' => 'unauthorized_argument', 'field' => $forbiddenKey],
+                    errorCode: 'unauthorized_argument',
                 );
-                $this->recordAuditSafely($context, $result);
+                $audit->recordSafely(
+                    brandId: $context->brandId,
+                    adminId: $context->admin->id,
+                    toolName: $toolName,
+                    status: $result->status,
+                    source: AuditActionSource::AiTool,
+                    arguments: $result->sanitizedArguments,
+                    result: $result->sanitizedResult,
+                    conversationId: $context->conversationId,
+                    requestId: $context->requestId,
+                    toolCallId: $toolCallId,
+                    durationMs: (int) round((microtime(true) - $startedAt) * 1000),
+                    errorCode: $result->errorCode,
+                );
 
                 return $result;
             }
@@ -134,10 +190,24 @@ class ToolRegistry
                     'message' => 'Tool arguments failed validation.',
                     'errors' => $validator->errors()->toArray(),
                 ],
-                sanitizedArguments: $this->sanitizeForAudit($rawArguments),
+                sanitizedArguments: $rawArguments,
                 sanitizedResult: ['code' => 'validation_failed', 'errors' => $validator->errors()->toArray()],
+                errorCode: 'validation_failed',
             );
-            $this->recordAuditSafely($context, $result);
+            $audit->recordSafely(
+                brandId: $context->brandId,
+                adminId: $context->admin->id,
+                toolName: $toolName,
+                status: $result->status,
+                source: AuditActionSource::AiTool,
+                arguments: $result->sanitizedArguments,
+                result: $result->sanitizedResult,
+                conversationId: $context->conversationId,
+                requestId: $context->requestId,
+                toolCallId: $toolCallId,
+                durationMs: (int) round((microtime(true) - $startedAt) * 1000),
+                errorCode: $result->errorCode,
+            );
 
             return $result;
         }
@@ -146,19 +216,51 @@ class ToolRegistry
 
         try {
             if ($tool->isWriteOperation()) {
-                return DB::transaction(function () use ($tool, $context, $validated): ToolExecutionResult {
+                return DB::transaction(function () use ($tool, $context, $validated, $audit, $toolCallId, $startedAt): ToolExecutionResult {
                     $result = $tool->execute($context, $validated);
-                    $this->persistAudit($context, $result);
+                    if (! $result->skipRegistryAudit) {
+                        $audit->record(
+                            brandId: $context->brandId,
+                            adminId: $context->admin->id,
+                            toolName: $result->toolName,
+                            status: $result->status,
+                            source: AuditActionSource::AiTool,
+                            arguments: $result->sanitizedArguments,
+                            result: $result->sanitizedResult,
+                            conversationId: $context->conversationId,
+                            campaignId: $result->campaignId ?? ($result->sanitizedResult['campaign_id'] ?? null),
+                            requestId: $context->requestId,
+                            toolCallId: $toolCallId,
+                            durationMs: (int) round((microtime(true) - $startedAt) * 1000),
+                            errorCode: $result->errorCode ?? ($result->sanitizedResult['code'] ?? null),
+                        );
+                    }
 
                     return $result;
                 });
             }
 
             $result = $tool->execute($context, $validated);
-            $this->recordAuditSafely($context, $result);
+            if (! $result->skipRegistryAudit) {
+                $audit->recordSafely(
+                    brandId: $context->brandId,
+                    adminId: $context->admin->id,
+                    toolName: $result->toolName,
+                    status: $result->status,
+                    source: AuditActionSource::AiTool,
+                    arguments: $result->sanitizedArguments,
+                    result: $result->sanitizedResult,
+                    conversationId: $context->conversationId,
+                    campaignId: $result->campaignId ?? ($result->sanitizedResult['campaign_id'] ?? null),
+                    requestId: $context->requestId,
+                    toolCallId: $toolCallId,
+                    durationMs: (int) round((microtime(true) - $startedAt) * 1000),
+                    errorCode: $result->errorCode ?? ($result->sanitizedResult['code'] ?? null),
+                );
+            }
 
             return $result;
-        } catch (AuthorizationException $e) {
+        } catch (AuthorizationException) {
             $result = new ToolExecutionResult(
                 toolName: $toolName,
                 status: AuditLogStatus::Rejected,
@@ -168,10 +270,24 @@ class ToolRegistry
                     'code' => 'unauthorized',
                     'message' => 'You are not authorized to perform this action.',
                 ],
-                sanitizedArguments: $this->sanitizeForAudit($validated),
+                sanitizedArguments: $validated,
                 sanitizedResult: ['code' => 'unauthorized'],
+                errorCode: 'unauthorized',
             );
-            $this->recordAuditSafely($context, $result);
+            $audit->recordSafely(
+                brandId: $context->brandId,
+                adminId: $context->admin->id,
+                toolName: $toolName,
+                status: $result->status,
+                source: AuditActionSource::AiTool,
+                arguments: $result->sanitizedArguments,
+                result: $result->sanitizedResult,
+                conversationId: $context->conversationId,
+                requestId: $context->requestId,
+                toolCallId: $toolCallId,
+                durationMs: (int) round((microtime(true) - $startedAt) * 1000),
+                errorCode: $result->errorCode,
+            );
 
             return $result;
         } catch (Throwable $e) {
@@ -191,56 +307,26 @@ class ToolRegistry
                     'code' => 'execution_failed',
                     'message' => 'The requested operation could not be completed.',
                 ],
-                sanitizedArguments: $this->sanitizeForAudit($validated),
+                sanitizedArguments: $validated,
                 sanitizedResult: ['code' => 'execution_failed'],
+                errorCode: 'execution_failed',
             );
-            $this->recordAuditSafely($context, $result);
+            $audit->recordSafely(
+                brandId: $context->brandId,
+                adminId: $context->admin->id,
+                toolName: $toolName,
+                status: $result->status,
+                source: AuditActionSource::AiTool,
+                arguments: $result->sanitizedArguments,
+                result: $result->sanitizedResult,
+                conversationId: $context->conversationId,
+                requestId: $context->requestId,
+                toolCallId: $toolCallId,
+                durationMs: (int) round((microtime(true) - $startedAt) * 1000),
+                errorCode: $result->errorCode,
+            );
 
             return $result;
         }
-    }
-
-    private function persistAudit(ToolExecutionContext $context, ToolExecutionResult $result): void
-    {
-        $log = new AuditLog([
-            'tool_name' => $result->toolName,
-            'arguments' => [
-                'request_id' => $context->requestId,
-                'input' => $result->sanitizedArguments,
-            ],
-            'result' => $result->sanitizedResult,
-            'status' => $result->status,
-        ]);
-        $log->brand_id = $context->brandId;
-        $log->admin_id = $context->admin->id;
-        $log->save();
-    }
-
-    private function recordAuditSafely(ToolExecutionContext $context, ToolExecutionResult $result): void
-    {
-        try {
-            $this->persistAudit($context, $result);
-        } catch (Throwable $e) {
-            Log::error('Failed to persist agent audit log', [
-                'request_id' => $context->requestId,
-                'brand_id' => $context->brandId,
-                'tool_name' => $result->toolName,
-                'exception' => $e::class,
-            ]);
-        }
-    }
-
-    /**
-     * @param  array<string, mixed>  $arguments
-     * @return array<string, mixed>
-     */
-    private function sanitizeForAudit(array $arguments): array
-    {
-        $sanitized = $arguments;
-        if (isset($sanitized['message']) && is_string($sanitized['message'])) {
-            $sanitized['message'] = mb_substr($sanitized['message'], 0, 200);
-        }
-
-        return $sanitized;
     }
 }

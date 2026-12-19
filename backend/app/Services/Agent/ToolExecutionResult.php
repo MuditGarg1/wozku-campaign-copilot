@@ -20,6 +20,9 @@ readonly class ToolExecutionResult
         public ?array $artifact = null,
         public array $sanitizedArguments = [],
         public array $sanitizedResult = [],
+        public ?int $campaignId = null,
+        public ?string $errorCode = null,
+        public bool $skipRegistryAudit = false,
     ) {
     }
 }

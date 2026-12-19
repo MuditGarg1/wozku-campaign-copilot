@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditActionSource;
 use App\Http\Requests\StoreCampaignRequest;
 use App\Http\Requests\UpdateCampaignRequest;
 use App\Http\Resources\CampaignResource;
 use App\Models\Campaign;
 use App\Services\CampaignApprovalService;
+use App\Services\CampaignDeliveryService;
 use App\Services\CampaignService;
 use App\Services\CampaignStatsService;
 use App\Support\TenantContext;
@@ -24,6 +26,7 @@ class CampaignController extends Controller
         private readonly CampaignService $campaignService,
         private readonly CampaignStatsService $campaignStatsService,
         private readonly CampaignApprovalService $campaignApprovalService,
+        private readonly CampaignDeliveryService $campaignDeliveryService,
     ) {
     }
 
@@ -214,6 +217,60 @@ class CampaignController extends Controller
         return response()->json([
             'message' => $result['message'],
             'data' => $result['campaign'],
+        ]);
+    }
+
+    public function send(Request $request, int $id): JsonResponse
+    {
+        $campaign = Campaign::forBrand($this->tenantContext->brandId())
+            ->whereKey($id)
+            ->firstOrFail();
+
+        $this->authorize('send', $campaign);
+
+        $validated = $request->validate([
+            'conversation_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $result = $this->campaignDeliveryService->queueDelivery(
+            brandId: $this->tenantContext->brandId(),
+            admin: $this->tenantContext->admin(),
+            campaignId: $campaign->id,
+            conversationId: isset($validated['conversation_id']) ? (int) $validated['conversation_id'] : null,
+            source: AuditActionSource::AdministratorAction,
+        );
+
+        if ($result['status'] !== 'ok') {
+            return response()->json(array_filter([
+                'code' => $result['code'],
+                'message' => $result['message'],
+                'campaign' => $result['campaign'] ?? null,
+                'delivery' => $result['delivery'] ?? null,
+            ]), $result['http_status']);
+        }
+
+        return response()->json([
+            'code' => $result['code'],
+            'message' => $result['message'],
+            'data' => $result['delivery'],
+        ], $result['http_status']);
+    }
+
+    public function deliveryStatus(int $id): JsonResponse
+    {
+        $campaign = Campaign::forBrand($this->tenantContext->brandId())
+            ->whereKey($id)
+            ->firstOrFail();
+
+        $this->authorize('view', $campaign);
+
+        $result = $this->campaignDeliveryService->getDeliveryStatus(
+            $this->tenantContext->brandId(),
+            $campaign->id,
+        );
+
+        return response()->json([
+            'data' => $result['delivery'],
         ]);
     }
 }

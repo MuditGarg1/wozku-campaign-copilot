@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AgentController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\ConversationController;
@@ -36,7 +37,12 @@ Route::middleware(['auth:sanctum', 'brand.context'])->group(function () {
     Route::patch('/campaigns/{id}', [CampaignController::class, 'update'])->whereNumber('id');
     Route::post('/campaigns/{id}/approve', [CampaignController::class, 'approve'])->whereNumber('id');
     Route::post('/campaigns/{id}/reject', [CampaignController::class, 'reject'])->whereNumber('id');
+    Route::post('/campaigns/{id}/send', [CampaignController::class, 'send'])->whereNumber('id');
+    Route::get('/campaigns/{id}/delivery-status', [CampaignController::class, 'deliveryStatus'])->whereNumber('id');
     Route::get('/campaigns/{id}/stats', [CampaignController::class, 'stats'])->whereNumber('id');
+
+    Route::get('/audit-logs', [AuditLogController::class, 'index']);
+    Route::get('/audit-logs/{id}', [AuditLogController::class, 'show'])->whereNumber('id');
 
     Route::post('/agent/chat', [AgentController::class, 'chat'])->middleware('throttle:20,1');
 

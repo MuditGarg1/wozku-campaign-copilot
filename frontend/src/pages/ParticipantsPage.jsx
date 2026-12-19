@@ -1,19 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   AlertCircle,
-  ArrowLeft,
-  Bot,
-  Building2,
   ChevronLeft,
   ChevronRight,
   FilterX,
   Loader2,
-  LogOut,
   Search,
   Users,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import { fetchEvents, fetchParticipants } from '@/api/participants'
+import AppShell from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
 import {
   Card,
@@ -34,7 +30,7 @@ const INITIAL_FILTERS = {
 }
 
 export default function ParticipantsPage() {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
 
   const [events, setEvents] = useState([])
   const [filters, setFilters] = useState(INITIAL_FILTERS)
@@ -148,43 +144,8 @@ export default function ParticipantsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50">
-      <header className="border-b border-neutral-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-neutral-900 text-white">
-              <Bot className="h-4 w-4" />
-            </div>
-            <span className="font-semibold text-neutral-900">
-              Campaign Copilot
-            </span>
-            <Badge variant="neutral" className="hidden sm:inline-flex">
-              <Building2 className="h-3 w-3" />
-              {user?.brand?.name}
-            </Badge>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Account
-            </Link>
-            <button
-              type="button"
-              onClick={logout}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 cursor-pointer"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Sign out
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <AppShell>
+      <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -504,6 +465,6 @@ export default function ParticipantsPage() {
           </CardContent>
         </Card>
       </main>
-    </div>
+    </AppShell>
   )
 }

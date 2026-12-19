@@ -29,7 +29,7 @@ export default function LoginPage() {
 
     try {
       await login({ email: email.trim(), password })
-      navigate('/', { replace: true })
+      navigate('/copilot', { replace: true })
     } catch (error) {
       const status = error.response?.status
       const data = error.response?.data
