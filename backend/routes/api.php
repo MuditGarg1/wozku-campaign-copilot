@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AgentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\EventController;
@@ -33,4 +34,6 @@ Route::middleware(['auth:sanctum', 'brand.context'])->group(function () {
     Route::get('/campaigns/{id}', [CampaignController::class, 'show'])->whereNumber('id');
     Route::patch('/campaigns/{id}', [CampaignController::class, 'update'])->whereNumber('id');
     Route::get('/campaigns/{id}/stats', [CampaignController::class, 'stats'])->whereNumber('id');
+
+    Route::post('/agent/chat', [AgentController::class, 'chat'])->middleware('throttle:20,1');
 });
