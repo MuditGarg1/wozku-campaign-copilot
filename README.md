@@ -94,7 +94,19 @@ npm run build
 - **Phase 2 (Database Schema & Models):** Complete — 10 domain migrations, PHP backed enums, Eloquent models/relationships, composite cross-brand foreign keys, and MySQL-backed schema tests.
 - **Phase 3 (Database Seeders & Demo Data):** Complete — Idempotent multi-tenant seeders for `TechNova` and `GrowthSphere`.
 - **Phase 4 (Administrator Authentication):** Complete — Laravel Sanctum stateful SPA cookie/session authentication (`POST /api/login`, `GET /api/me`, `POST /api/logout`, `GET /sanctum/csrf-cookie`), login rate limiting, React `AuthContext`, protected routes, and `LoginPage`.
-- **Phase 5 (Multi-tenancy & Authorization):** Complete — Request-scoped `TenantContext`, `EnsureBrandContext` middleware, `BelongsToBrand` (`forBrand`) query scopes, `ParticipantPolicy` / `EventPolicy` / `CampaignPolicy` / `AuditLogPolicy`, `TenantIntegrityValidator`, and read-only tenant-isolated endpoints.
+- **Phase 5 (Multi-tenancy & Authorization):** Complete — Request-scoped `TenantContext`, `EnsureBrandContext` middleware, `BelongsToBrand` (`forBrand`) query scopes, authorization policies, `TenantIntegrityValidator`, and read-only tenant-isolated endpoints.
+- **Phase 6 (Participant Search & Filtering):** Complete — `ParticipantSearchService`, `EventResolutionService`, `DateRangeHelper` (Monday–Sunday previous calendar week), `GET /api/participants` filter/ambiguity support, and React `ParticipantsPage`.
+
+## Participant Search & Filtering
+
+`GET /api/participants` supports tenant-scoped filtering via `ParticipantSearchService`:
+
+- **Query parameters:** `search` (name or email), `event_id`, `event_title`, `event_date_from`, `event_date_to`, `attendance_status` (`attended`, `not_attended`, `any`), `review_status` (`reviewed`, `not_reviewed`, `any`), `page`, `per_page` (max `50`).
+- **Event Ambiguity:** If `event_title` or a date range matches multiple events in the active brand, the API returns HTTP `422` with `code: "AMBIGUOUS_EVENT"` and authorized `candidates` instead of guessing.
+- **Example request:**
+  ```http
+  GET /api/participants?event_title=Scalable&attendance_status=attended&review_status=not_reviewed&per_page=10
+  ```
 
 ## Multi-tenancy & Authorization
 

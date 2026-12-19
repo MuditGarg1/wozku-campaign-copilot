@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Bot, Building2, Loader2, LogOut, Mail, User } from 'lucide-react'
+import { Bot, Building2, Loader2, LogOut, Mail, User, Users } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import {
   Card,
@@ -75,7 +76,15 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="flex justify-end">
+          <div className="flex items-center justify-between gap-3">
+            <Link
+              to="/participants"
+              className="inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800"
+            >
+              <Users className="h-4 w-4" />
+              Participant Search
+            </Link>
+
             <button
               type="button"
               onClick={handleLogout}

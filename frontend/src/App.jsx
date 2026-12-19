@@ -3,6 +3,7 @@ import { GuestRoute, ProtectedRoute } from '@/components/RouteGuards'
 import { AuthProvider } from '@/context/AuthContext'
 import DashboardPage from '@/pages/DashboardPage'
 import LoginPage from '@/pages/LoginPage'
+import ParticipantsPage from '@/pages/ParticipantsPage'
 
 export default function App() {
   return (
@@ -15,6 +16,7 @@ export default function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<DashboardPage />} />
+            <Route path="/participants" element={<ParticipantsPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

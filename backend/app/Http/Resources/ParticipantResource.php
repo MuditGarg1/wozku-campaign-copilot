@@ -12,11 +12,24 @@ class ParticipantResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return [
+        $data = [
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
             'created_at' => $this->created_at?->toISOString(),
         ];
+
+        if ($this->relationLoaded('attendances') || $this->relationLoaded('reviews')) {
+            $attendance = $this->relationLoaded('attendances') ? $this->attendances->first() : null;
+            $review = $this->relationLoaded('reviews') ? $this->reviews->first() : null;
+
+            $data['event_status'] = [
+                'attended' => $attendance ? (bool) $attendance->attended : null,
+                'reviewed' => $review !== null,
+                'review_date' => $review?->date?->toDateString(),
+            ];
+        }
+
+        return $data;
     }
 }
