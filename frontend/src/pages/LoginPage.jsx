@@ -184,6 +184,12 @@ export default function LoginPage() {
                     </button>
                   </li>
                 </ul>
+                <p className="mt-2 text-[11px] text-neutral-500">
+                  Demo password is configured via{' '}
+                  <span className="font-mono">DEMO_ADMIN_PASSWORD</span> in{' '}
+                  <span className="font-mono">backend/.env</span> and documented
+                  in <span className="font-mono">README.md</span>.
+                </p>
               </div>
             )}
           </CardContent>

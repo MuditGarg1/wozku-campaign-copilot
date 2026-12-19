@@ -1,5 +1,21 @@
 import apiClient from '@/api/client'
 
+export async function fetchCampaigns(params = {}) {
+  const cleanParams = Object.fromEntries(
+    Object.entries(params).filter(
+      ([, value]) => value !== '' && value !== null && value !== undefined,
+    ),
+  )
+
+  const response = await apiClient.get('/campaigns', { params: cleanParams })
+  return response.data
+}
+
+export async function fetchCampaign(campaignId) {
+  const response = await apiClient.get(`/campaigns/${campaignId}`)
+  return response.data.data
+}
+
 export async function approveCampaign(campaignId, { revision, conversationId = null }) {
   const payload = { revision }
   if (conversationId) {

@@ -4,6 +4,7 @@ import {
   Bot,
   Building2,
   Check,
+  FolderKanban,
   Loader2,
   LogOut,
   MessageSquare,
@@ -75,6 +76,20 @@ export default function AppShell({
           >
             <Sparkles className="h-4 w-4" />
             AI Copilot
+          </NavLink>
+
+          <NavLink
+            to="/campaigns"
+            className={({ isActive }) =>
+              `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                isActive
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-700 hover:bg-neutral-100'
+              }`
+            }
+          >
+            <FolderKanban className="h-4 w-4" />
+            Campaigns
           </NavLink>
 
           <NavLink
@@ -231,10 +246,22 @@ export default function AppShell({
               Copilot
             </NavLink>
             <NavLink
+              to="/campaigns"
+              className="rounded-md border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-700"
+            >
+              Campaigns
+            </NavLink>
+            <NavLink
               to="/participants"
               className="rounded-md border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-700"
             >
               Participants
+            </NavLink>
+            <NavLink
+              to="/audit-logs"
+              className="rounded-md border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-700"
+            >
+              Logs
             </NavLink>
             <button
               type="button"
