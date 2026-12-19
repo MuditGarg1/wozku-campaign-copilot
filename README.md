@@ -90,4 +90,52 @@ npm run build
 ## Current Implementation Status
 
 - **Phase 0 (Planning):** Complete (`PROJECT_SPEC.md`, `AGENTS.md`, `AI_LOG.md`).
-- **Phase 1 (Initialization):** Complete — Laravel 13 backend with Sanctum, MySQL/database queue config, and `GET /api/health` initialized and tested; React + Vite frontend initialized, built, and verified against the backend via Vite proxy.
+- **Phase 1 (Initialization):** Complete — Laravel 13 backend with Sanctum, MySQL/database queue config, and `GET /api/health`; React + Vite frontend verified via Vite proxy.
+- **Phase 2 (Database Schema & Models):** Complete — 10 domain migrations, PHP backed enums, Eloquent models/relationships, composite cross-brand foreign keys, and MySQL-backed schema tests.
+- **Phase 3 (Database Seeders & Demo Data):** Complete — Idempotent multi-tenant seeders for `TechNova` and `GrowthSphere` with deterministic participants, events, attendance, reviews, and historical campaigns.
+
+## Database Seeding & Demo Accounts
+
+Set the local demo administrator password in `backend/.env` (excluded from production environments automatically):
+
+```env
+DEMO_ADMIN_PASSWORD=CampaignCopilot!2026
+```
+
+Run the seeders:
+
+```bash
+cd backend
+php artisan db:seed
+```
+
+### Seeded Brands & Demo Administrators
+
+- **TechNova** — Technology education and developer community
+  - Admin: `Aarav Sharma` (`admin@technova.example`)
+  - Demo scenarios: `8` attended last week's webinar without reviewing, `10` reviewed, `12` deliveries on latest sent campaign.
+- **GrowthSphere** — Marketing and professional development community
+  - Admin: `Priya Mehta` (`admin@growthsphere.example`)
+  - Demo scenarios: `8` attended last week's webinar without reviewing, `12` reviewed, `15` deliveries on latest sent campaign.
+
+## Database Schema Overview
+
+All tenant-owned tables enforce brand isolation with foreign keys and composite `(brand_id, id)` constraints:
+
+- `brands` — Tenant organizations
+- `users` — Brand administrators (`brand_id` scoped, unique `email`)
+- `participants` — Brand contacts (`unique(brand_id, email)`)
+- `events` — Brand webinars/events (`index(brand_id, date)`)
+- `attendances` — Participant-event attendance (`unique(participant_id, event_id)`, composite brand FKs)
+- `reviews` — Participant-event reviews (`unique(participant_id, event_id)`, composite brand FKs)
+- `campaigns` — Campaigns with `status` enum (`draft`, `approved`, `sent`), `created_by`, `approved_by`
+- `campaign_recipients` — Relational recipient list (`unique(campaign_id, participant_id)`, composite brand FKs)
+- `campaign_deliveries` — Idempotent simulated delivery records (`unique(campaign_id, participant_id)`, FK to `campaign_recipients`)
+- `audit_logs` — Tool execution records (`status` enum: `success`, `failed`, `rejected`)
+
+Run migrations:
+
+```bash
+cd backend
+php artisan migrate
+```
