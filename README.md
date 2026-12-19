@@ -94,6 +94,18 @@ npm run build
 - **Phase 2 (Database Schema & Models):** Complete — 10 domain migrations, PHP backed enums, Eloquent models/relationships, composite cross-brand foreign keys, and MySQL-backed schema tests.
 - **Phase 3 (Database Seeders & Demo Data):** Complete — Idempotent multi-tenant seeders for `TechNova` and `GrowthSphere`.
 - **Phase 4 (Administrator Authentication):** Complete — Laravel Sanctum stateful SPA cookie/session authentication (`POST /api/login`, `GET /api/me`, `POST /api/logout`, `GET /sanctum/csrf-cookie`), login rate limiting, React `AuthContext`, protected routes, and `LoginPage`.
+- **Phase 5 (Multi-tenancy & Authorization):** Complete — Request-scoped `TenantContext`, `EnsureBrandContext` middleware, `BelongsToBrand` (`forBrand`) query scopes, `ParticipantPolicy` / `EventPolicy` / `CampaignPolicy` / `AuditLogPolicy`, `TenantIntegrityValidator`, and read-only tenant-isolated endpoints.
+
+## Multi-tenancy & Authorization
+
+- **Shared-Database Tenant Isolation:** All tenant-owned records are scoped by `brand_id` derived exclusively from the authenticated administrator (`auth()->user()->brand_id`). Client-supplied `brand_id` parameters/headers are ignored.
+- **Tenant Context (`App\Support\TenantContext`):** Registered as a request-scoped service (no static mutable state) and populated by `EnsureBrandContext` (`brand.context`) middleware after `auth:sanctum`.
+- **Query Scopes (`App\Models\Concerns\BelongsToBrand`):** Explicit `forBrand($brandId)` scopes on `Participant`, `Event`, `Campaign`, `AuditLog`, `Attendance`, `Review`, `CampaignRecipient`, and `CampaignDelivery` (via `campaign`).
+- **Authorization Policies:** `ParticipantPolicy`, `EventPolicy`, `CampaignPolicy`, and `AuditLogPolicy` enforce brand ownership (with `AuditLog` writes/deletes disabled for ordinary admin actions). Cross-brand ID lookups return `HTTP 404` to prevent IDOR enumeration.
+- **Read-Only Tenant Endpoints (`auth:sanctum` + `brand.context`):**
+  - `GET /api/participants`, `GET /api/participants/{id}`
+  - `GET /api/events`, `GET /api/events/{id}`
+  - `GET /api/campaigns`, `GET /api/campaigns/{id}`
 
 ## Authentication Setup
 

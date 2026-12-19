@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use App\Enums\AuditLogStatus;
+use App\Models\Concerns\BelongsToBrand;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AuditLog extends Model
 {
-    use HasFactory;
+    use BelongsToBrand, HasFactory;
 
     protected $fillable = [
         'tool_name',

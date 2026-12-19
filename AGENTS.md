@@ -10,6 +10,7 @@ This file defines persistent rules for all AI coding assistants working on **Cam
 
 ## 2. Security & Multi-Tenancy Rules (Non-Negotiable)
 - **Never trust `brand_id` from the frontend or LLM.** Always derive `brand_id` from the authenticated user (`auth()->user()->brand_id`) or an explicit server-side context passed to a background job.
+- **Mandatory Tenant Isolation:** Every future tenant-owned query, AI tool, and background job must explicitly enforce tenant isolation (via `TenantContext` and `forBrand()` query scopes) and never use unrestricted `Model::find()` on external IDs.
 - Every query on tenant-owned models (`Participant`, `Event`, `Campaign`, `AuditLog`, `Conversation`) must be scoped to the active brand.
 - Enforce Laravel Policies on all resource endpoints (`view`, `create`, `update`, `delete`, `approve`, `send`).
 - Validate cross-brand integrity before creating pivot/child records (e.g., `campaign_recipients`, `attendances`, `reviews` must belong to the same `brand_id`).
