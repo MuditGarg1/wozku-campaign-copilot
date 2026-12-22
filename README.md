@@ -202,3 +202,10 @@ npm run build
 - No open/click engagement metrics are generated.
 - Non-streaming AI responses with bounded polling for delivery progress (no WebSockets).
 - Demo credentials are intended for local development and evaluation only (`DatabaseSeeder` refuses to run in `production`).
+
+## What I Would Fix Next
+
+- **Groq Rate-Limit Resilience:** Add a configurable fallback model (e.g., `openai/gpt-oss-20b`) and clearer user-facing retry timing when Groq's free-tier rate limit (`429`) is hit during multi-turn tool calls.
+- **Streaming Agent Progress:** Replace single-request non-streaming chat responses and 2-second delivery polling with Server-Sent Events (SSE) so tool calls and delivery progress appear in real time.
+- **Frontend Lint Cleanup & Tests:** Resolve the 8 remaining `oxlint` warnings (`set-state-in-effect`, `preserve-manual-memoization`, `only-export-components`) and add React component tests for the approval confirmation and stale-revision flows.
+- **Hardened Production Deployment:** Enforce HTTPS-only cookies (`SESSION_SECURE_COOKIE=true`), add automated CI (GitHub Actions running `php artisan test` and `npm run build`), and add scheduled cleanup for stale `jobs`/`failed_jobs` and expired conversation processing locks.

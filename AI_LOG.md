@@ -7,6 +7,17 @@ A concise, factual log of AI tools used, key prompts, architectural decisions, a
 
 ---
 
+## Most Important Prompts
+
+1. **Initial Specification & Planning (Phase 0):** Defined the multi-tenant Campaign Copilot architecture, database schema, mandatory tools, human approval lifecycle, queue idempotency, security boundaries, and 15 incremental phases — starting with planning docs (`PROJECT_SPEC.md`, `AGENTS.md`, `AI_LOG.md`) before writing code.
+2. **Backend Prerequisite Correction (Phase 1):** Flagged that Phase 1 only created `frontend/` and supplied the local Laravel Herd `php` (`8.5.14`) and `composer` (`2.11.4`) paths so `backend/` could be initialized and verified with Sanctum and `GET /api/health`.
+3. **Architecture Clarification — Agent-First Pivot (After Phase 6):** Directed the project away from a manual CRUD/filter dashboard and established the **AI Copilot chat** as the primary post-login workflow, keeping manual participant search and lists as supplementary inspection views.
+4. **Native Tool Calling & Orchestration (Phases 8–9):** Requested a custom Laravel `LlmClientInterface` + `GroqClient` (no LangChain) with `AgentOrchestrator`, `ToolRegistry`, server-side `selection_ref`, bounded loops, and transactional write auditing.
+5. **Conversation Memory & Human-in-the-Loop Approval (Phases 10–11):** Added MySQL-backed multi-turn conversation memory with atomic tool-call history and SHA-256 revision-checked administrator approval (explicitly forbidding autonomous AI approval).
+6. **Idempotent Queues, Auditing & Final Verification (Phases 12–15):** Implemented `SendCampaignJob` with `campaign_dispatches` + `insertOrIgnore` idempotency, centralized `AuditLogService` with secret redaction, `CampaignsPage`, and final verification against assignment criteria.
+
+---
+
 ## Development Summary
 
 1. **Phase 0 (Planning):** Created `PROJECT_SPEC.md`, `AGENTS.md`, and `AI_LOG.md`; flagged the initial `Groq` vs. `Gemini` specification conflict and standardized on **Groq API**.
